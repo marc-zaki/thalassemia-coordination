@@ -219,7 +219,7 @@ class _RegisterState extends State<RegisterPatientScreen> {
       high ? 'high' : 'low', high ? 0.6 : 0.15, reasons,
       DateTime.now(), 4, 4,
       history.map((h) => h.$2).reduce((x, y) => x + y) ~/ history.length, history.length, history,
-      'abu', 'new',
+      'new',
     );
     p.next = history.first.$1.add(Duration(days: meanInterval(p)));
     store.register(p);

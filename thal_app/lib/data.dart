@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 const antigens = ['C', 'c', 'E', 'e', 'K'];
 
 class Patient {
-  final String id, name, nameAr, abo, homeBank, parentId;
+  final String id, name, nameAr, abo, parentId;
   final int age;
   final Map<String, bool> pheno; // antigen -> present on patient's red cells
   final List<String> antibodies;
@@ -19,15 +19,15 @@ class Patient {
   int basedOn;
   final List<(DateTime, int, double)> history; // date, ml, pre-Hb
   Patient(this.id, this.name, this.nameAr, this.age, this.abo, this.pheno, this.antibodies, this.tier, this.risk,
-      this.reasons, this.next, this.early, this.late, this.volumeMl, this.basedOn, this.history, this.homeBank, this.parentId);
+      this.reasons, this.next, this.early, this.late, this.volumeMl, this.basedOn, this.history, this.parentId);
   bool get strict => tier == 'high';
 }
 
 class Unit {
-  final String id, abo, bank;
+  final String id, abo;
   final Map<String, bool> pheno;
   final int expiryDays;
-  Unit(this.id, this.abo, this.pheno, this.bank, this.expiryDays);
+  Unit(this.id, this.abo, this.pheno, this.expiryDays);
 }
 
 class Allocation {
@@ -106,33 +106,31 @@ class Store extends ChangeNotifier {
   void _log(String action, String pid, [String detail = '']) => audit.insert(0, AuditEntry(user!, action, pid, detail));
   int childIndex = 0;
 
-  final banks = {
-    // Single-bank scope: stock can't be shared between banks in Egypt.
-    'abu': Bank('Abu El-Reesh Bank', 'بنك أبو الريش', 2, false),
-  };
+  // Single-bank scope: stock can't be shared between banks in Egypt.
+  final bank = Bank('Abu El-Reesh Bank', 'بنك أبو الريش', 2, false);
 
   late final patients = <Patient>[
     Patient('P-1042', 'Mariam Adel', 'مريم عادل', 7, 'O+', ph('ce'), ['K', 'E'], 'high', 0.81,
         ['r_ab', 'r_many', 'r_react'], d(2), 3, 4, 220, 9,
-        [(d(-19), 210, 8.1), (d(-40), 200, 7.9), (d(-62), 210, 8.3)], 'abu', 'u1'),
+        [(d(-19), 210, 8.1), (d(-40), 200, 7.9), (d(-62), 210, 8.3)], 'u1'),
     Patient('P-1107', 'Youssef Hany', 'يوسف هاني', 11, 'A+', ph('Cce'), [], 'medium', 0.44,
         ['r_many', 'r_spleen'], d(4), 2, 3, 300, 7,
-        [(d(-24), 300, 8.4), (d(-50), 280, 8.6)], 'abu', 'u2'),
+        [(d(-24), 300, 8.4), (d(-50), 280, 8.6)], 'u2'),
     Patient('P-1150', 'Salma Adel', 'سلمى عادل', 4, 'O+', ph('cEe'), [], 'low', 0.12,
         ['r_few'], d(6), 5, 6, 150, 2,
-        [(d(-22), 150, 8.0)], 'abu', 'u1'),
+        [(d(-22), 150, 8.0)], 'u1'),
     Patient('P-1203', 'Omar Khaled', 'عمر خالد', 9, 'B-', ph('ce'), ['E'], 'high', 0.67,
         ['r_ab', 'r_rare'], d(1), 2, 2, 250, 6,
-        [(d(-20), 250, 7.6), (d(-41), 240, 7.8)], 'abu', 'u3'),
+        [(d(-20), 250, 7.6), (d(-41), 240, 7.8)], 'u3'),
   ];
 
   final units = {
-    'U-5531': Unit('U-5531', 'O+', ph('ce'), 'abu', 9),
-    'U-5532': Unit('U-5532', 'O-', ph('Cce'), 'abu', 21),
-    'U-6110': Unit('U-6110', 'O+', ph('ceK'), 'abu', 6),
-    'U-6112': Unit('U-6112', 'A+', ph('Cce'), 'abu', 14),
-    'U-5540': Unit('U-5540', 'O+', ph('ce'), 'abu', 15),
-    'U-7002': Unit('U-7002', 'O-', ph('cEe'), 'abu', 18),
+    'U-5531': Unit('U-5531', 'O+', ph('ce'), 9),
+    'U-5532': Unit('U-5532', 'O-', ph('Cce'), 21),
+    'U-6110': Unit('U-6110', 'O+', ph('ceK'), 6),
+    'U-6112': Unit('U-6112', 'A+', ph('Cce'), 14),
+    'U-5540': Unit('U-5540', 'O+', ph('ce'), 15),
+    'U-7002': Unit('U-7002', 'O-', ph('cEe'), 18),
   };
 
   late final allocations = [

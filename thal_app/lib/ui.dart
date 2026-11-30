@@ -112,6 +112,9 @@ const _s = <String, (String, String)>{
   'waiting_1': ('waiting 1 day', 'بالانتظار يومًا واحدًا'),
   'waiting_0': ('new today', 'جديد اليوم'),
   'awaiting_doctor': ('Waiting for a doctor', 'بانتظار الطبيب'),
+  'legend': ('Shows the unit\'s antigens. ✓ safe · ✗ not safe · – not required for this patient', 'يعرض مستضدات الوحدة. ✓ آمن · ✗ غير آمن · – غير مطلوب لهذا المريض'),
+  'risk_label': ('chance of developing new antibodies', 'احتمال تكوين أجسام مضادة جديدة'),
+  'expected_note': ('Expected date. The hospital will confirm.', 'موعد متوقع، وسيؤكده المستشفى.'),
   'hello': ('Hello', 'أهلًا'),
   'all_good': ('All set', 'كل شيء جاهز'),
   'changed': ('Date changed', 'تغيّر الموعد'),
@@ -141,7 +144,7 @@ String t(BuildContext c, String k, [List<Object> a = const []]) {
 }
 
 String pname(BuildContext c, Patient p) => isAr(c) ? p.nameAr : p.name;
-String bname(BuildContext c, String id) => isAr(c) ? store.banks[id]!.nameAr : store.banks[id]!.name;
+String bankName(BuildContext c) => isAr(c) ? store.bank.nameAr : store.bank.name;
 
 const _mEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const _mAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -198,7 +201,8 @@ class Blood extends StatelessWidget {
 class MatchStrip extends StatelessWidget {
   final Patient p;
   final Unit u;
-  const MatchStrip(this.p, this.u, {super.key});
+  final bool legend;
+  const MatchStrip(this.p, this.u, {this.legend = false, super.key});
   @override
   Widget build(BuildContext c) {
     Widget cell(String label, String st) {
@@ -218,26 +222,32 @@ class MatchStrip extends StatelessWidget {
       );
     }
 
-    return Directionality(
+    // Each cell names the unit's antigen with its sign (C− = unit lacks C); the icon says if that's safe.
+    final strip = Directionality(
       textDirection: TextDirection.ltr,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: Row(children: [
           cell(u.abo, aboOk(p, u) ? 'ok' : 'bad'),
-          for (final a in antigens) cell(a, cellStatus(p, u, a)),
+          for (final a in antigens) cell('$a${u.pheno[a]! ? '+' : '−'}', cellStatus(p, u, a)),
         ]),
       ),
     );
+    if (!legend) return strip;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      strip,
+      const SizedBox(height: 6),
+      Text(t(c, 'legend'), style: const TextStyle(fontSize: 12, color: C.mute)),
+    ]);
   }
 }
 
 /// Amber freshness note for late / missing bank data.
 class Freshness extends StatelessWidget {
-  final String bankId;
-  const Freshness(this.bankId, {super.key});
+  const Freshness({super.key});
   @override
   Widget build(BuildContext c) {
-    final b = store.banks[bankId]!;
+    final b = store.bank;
     final col = b.stale ? C.amber : C.mute;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(b.stale ? Icons.cloud_off : Icons.sync, size: 14, color: col),

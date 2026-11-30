@@ -71,9 +71,10 @@ class ParentHome extends StatelessWidget {
           const SizedBox(height: 8),
           Text(fdate(c, p.next, day: true), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700, height: 1.2)),
           Text(relDays(c, p.next), style: const TextStyle(color: Colors.white, fontSize: 18)),
+          Text(t(c, 'expected_note'), style: const TextStyle(color: Colors.white70, fontSize: 14)),
           const SizedBox(height: 16),
           Row(children: [const Icon(Icons.local_hospital_outlined, color: Colors.white70), const SizedBox(width: 8),
-            Expanded(child: Text(bname(c, p.homeBank), style: const TextStyle(color: Colors.white, fontSize: 16)))]),
+            Expanded(child: Text(bankName(c), style: const TextStyle(color: Colors.white, fontSize: 16)))]),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

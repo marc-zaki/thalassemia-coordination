@@ -93,7 +93,7 @@ class _Row extends StatelessWidget {
                   '${t(c, 'priority', [(priority(store, a!) * 100).round()])} · ${t(c, 'risk_${p.tier}')} · ${_waited(c, DateTime.now().difference(a.createdAt).inDays)}',
                   style: const TextStyle(fontSize: 12, color: C.mute)),
               if (review && a!.unitId == null) Text(t(c, 'no_unit'), style: const TextStyle(fontSize: 13, color: C.crimson, fontWeight: FontWeight.w600)),
-              if (store.banks[p.homeBank]!.stale) ...[const SizedBox(height: 4), Freshness(p.homeBank)],
+              if (store.bank.stale) ...[const SizedBox(height: 4), const Freshness()],
             ]),
           ),
           if (review) const Icon(Icons.chevron_right, color: C.mute) else if (a != null && a.status != 'pending')
@@ -134,7 +134,10 @@ class PatientScreen extends StatelessWidget {
           SectionTitle(t(c, 'why_risk')),
           _Box(children: [
             Row(children: [
-              Text('${(p.risk * 100).round()}%', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: tierColor(p.tier))),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${(p.risk * 100).round()}%', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: tierColor(p.tier))),
+                Text(t(c, 'risk_label'), style: const TextStyle(fontSize: 12, color: C.mute)),
+              ]),
               const SizedBox(width: 12),
               Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(value: p.risk, minHeight: 6, color: tierColor(p.tier), backgroundColor: C.line))),
@@ -156,7 +159,7 @@ class PatientScreen extends StatelessWidget {
               if (a.unitId == null)
                 Text(t(c, 'no_unit'), style: const TextStyle(color: C.crimson, fontWeight: FontWeight.w600))
               else
-                MatchStrip(p, store.units[a.unitId]!),
+                MatchStrip(p, store.units[a.unitId]!, legend: true),
               const SizedBox(height: 12),
               Row(children: [
                 Blood(a.unitId ?? '—', size: 14),
@@ -279,7 +282,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         if (p.strict) _Banner(t(c, 'strict')),
         SectionTitle(t(c, 'proposed')),
         _Box(children: [
-          MatchStrip(p, u),
+          MatchStrip(p, u, legend: true),
           const SizedBox(height: 14),
           Text(t(c, 'why_unit'), style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
@@ -287,9 +290,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
           _why(Icons.place_outlined, t(c, 'home_bank'), C.ink),
           _why(Icons.schedule, t(c, 'expires', [u.expiryDays]), u.expiryDays < 7 ? C.amber : C.ink),
           const SizedBox(height: 4),
-          Row(children: [Blood(u.id, size: 13), const SizedBox(width: 8), Text(bname(c, u.bank), style: const TextStyle(color: C.mute, fontSize: 13))]),
+          Blood(u.id, size: 13),
           const SizedBox(height: 4),
-          Freshness(u.bank),
+          const Freshness(),
         ]),
         if (others.isNotEmpty) ...[
           SectionTitle(t(c, 'others')),
@@ -300,7 +303,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
               child: Column(children: [
                 MatchStrip(p, o),
                 Row(children: [
-                  Text('${bname(c, o.bank)} · ${t(c, 'expires', [o.expiryDays])}', style: const TextStyle(fontSize: 12, color: C.mute)),
+                  Text('${o.id} · ${t(c, 'expires', [o.expiryDays])}', style: const TextStyle(fontSize: 12, color: C.mute)),
                   const Spacer(),
                   TextButton(onPressed: store.isDoctor ? () => setState(() => a.unitId = o.id) : null, child: Text(t(c, 'use_this'))),
                 ]),
@@ -404,30 +407,28 @@ class InventoryScreen extends StatelessWidget {
   const InventoryScreen({super.key});
   @override
   Widget build(BuildContext c) => ListView(children: [
-        for (final e in store.banks.entries) ...[
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 6),
             child: Row(children: [
-              Expanded(child: Text(isAr(c) ? e.value.nameAr : e.value.name, style: const TextStyle(fontWeight: FontWeight.w600))),
-              Freshness(e.key),
+              Expanded(child: Text(bankName(c), style: const TextStyle(fontWeight: FontWeight.w600))),
+              const Freshness(),
             ]),
           ),
-          for (final u in store.units.values.where((u) => u.bank == e.key))
+          for (final u in store.units.values)
             Container(
               color: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               child: Row(children: [
                 SizedBox(width: 48, child: Center(child: Blood(u.abo))),
                 Directionality(textDirection: TextDirection.ltr, child: Text(
-                    antigens.map((a) => u.pheno[a]! ? a : '').where((s) => s.isNotEmpty).join(' '),
+                    antigens.map((a) => '$a${u.pheno[a]! ? '+' : '−'}').join(' '),
                     style: const TextStyle(color: C.mute))),
                 const Spacer(),
                 Text(t(c, 'expires', [u.expiryDays]), style: TextStyle(fontSize: 12, color: u.expiryDays < 7 ? C.amber : C.mute)),
               ]),
             ),
-          if (!store.units.values.any((u) => u.bank == e.key))
+          if (store.units.isEmpty)
             Padding(padding: const EdgeInsetsDirectional.only(start: 20), child: Text(t(c, 'missing'), style: const TextStyle(color: C.amber))),
-        ],
       ]);
 }
 
