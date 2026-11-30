@@ -1,0 +1,254 @@
+// Strings (en/ar), theme tokens and shared widgets.
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'data.dart';
+
+class C {
+  static const ink = Color(0xFF1B2340), paper = Color(0xFFF6F7FA), crimson = Color(0xFFB3123E),
+      amber = Color(0xFFC98A12), green = Color(0xFF1F7A5C), line = Color(0xFFDDE1EA), mute = Color(0xFF6B7390);
+}
+
+const _s = <String, (String, String)>{
+  'app': ('Thalassemia Care', 'رعاية الثلاسيميا'),
+  'who': ('Who is using the app?', 'من يستخدم التطبيق؟'),
+  'clinician': ('Doctor or blood bank staff', 'طبيب أو موظف بنك دم'),
+  'parent': ('Parent', 'ولي أمر'),
+  'continue': ('Continue', 'متابعة'),
+  'phone': ('Phone number', 'رقم الهاتف'),
+  'worklist': ('Worklist', 'قائمة العمل'),
+  'inventory': ('Inventory', 'المخزون'),
+  'alerts': ('Alerts', 'التنبيهات'),
+  'due7': ('Due in the next 7 days', 'مستحقون خلال ٧ أيام'),
+  'awaiting': ('Waiting for your approval', 'بانتظار موافقتك'),
+  'in_days': ('in %d days', 'بعد %d أيام'),
+  'tomorrow': ('tomorrow', 'غدًا'),
+  'risk_low': ('Low risk', 'خطورة منخفضة'),
+  'risk_medium': ('Medium risk', 'خطورة متوسطة'),
+  'risk_high': ('High risk', 'خطورة عالية'),
+  'strict': ('Extended antigen matching required', 'يلزم توافق موسّع للمستضدات'),
+  'next_tx': ('Next transfusion', 'النقل القادم'),
+  'range': ('Likely between %s and %s', 'غالبًا بين %s و %s'),
+  'based_on': ('Based on the last %d transfusions', 'بناءً على آخر %d عمليات نقل'),
+  'low_conf': ('Limited history, treat as a rough estimate', 'سجل قصير، التقدير تقريبي'),
+  'volume': ('Volume', 'الحجم'),
+  'why_risk': ('Why this risk level', 'سبب مستوى الخطورة'),
+  'r_ab': ('Already has antibodies', 'لديه أجسام مضادة بالفعل'),
+  'r_many': ('Many transfusions so far', 'عدد كبير من عمليات النقل'),
+  'r_react': ('Had a reaction before', 'حدث تفاعل سابق'),
+  'r_spleen': ('Spleen removed', 'تم استئصال الطحال'),
+  'r_few': ('Few transfusions, no antibodies', 'عمليات نقل قليلة، بلا أجسام مضادة'),
+  'r_rare': ('Rare phenotype (B−)', 'نمط نادر (B−)'),
+  'antibodies': ('Antibodies', 'الأجسام المضادة'),
+  'none': ('None', 'لا يوجد'),
+  'history': ('History', 'السجل'),
+  'review': ('Review blood unit', 'مراجعة وحدة الدم'),
+  'proposed': ('Proposed unit', 'الوحدة المقترحة'),
+  'why_unit': ('Why this unit', 'سبب اختيار الوحدة'),
+  'home_bank': ('From the home bank', 'من البنك الأساسي'),
+  'nearby': ('From a nearby bank, %s km', 'من بنك قريب، %s كم'),
+  'expires': ('Expires in %d days', 'تنتهي صلاحيتها بعد %d يومًا'),
+  'others': ('Other compatible units', 'وحدات متوافقة أخرى'),
+  'use_this': ('Use this', 'استخدم هذه'),
+  'comment': ('Comment (required to reject)', 'تعليق (مطلوب عند الرفض)'),
+  'approve': ('Approve', 'موافقة'),
+  'reject': ('Reject', 'رفض'),
+  'approved': ('Approved', 'تمت الموافقة'),
+  'rejected': ('Rejected', 'مرفوض'),
+  'pending': ('Pending', 'قيد الانتظار'),
+  'suggestion': ('This is a suggestion. The doctor makes the final decision.', 'هذا اقتراح، والقرار النهائي للطبيب.'),
+  'synced': ('Updated %s', 'آخر تحديث %s'),
+  'stale': ('No update for %d hours', 'لا تحديث منذ %d ساعة'),
+  'paper': ('Paper-based', 'ورقي'),
+  'units': ('units', 'وحدات'),
+  'no_alerts': ('Nothing new. New shortages and decisions appear here.', 'لا جديد. ستظهر هنا حالات النقص والقرارات.'),
+  'no_msgs': ('No messages yet. Appointment changes will appear here.', 'لا رسائل بعد. ستظهر هنا أي تغييرات في المواعيد.'),
+  'in_2': ('in 2 days', 'بعد يومين'),
+  'hello': ('Hello', 'أهلًا'),
+  'all_good': ('All set', 'كل شيء جاهز'),
+  'changed': ('Date changed', 'تغيّر الموعد'),
+  'waiting_blood': ('Blood being prepared', 'جاري تجهيز الدم'),
+  'bring_card': ('Bring the blood card with you', 'أحضر بطاقة الدم معك'),
+  'blood_card': ('Blood card', 'بطاقة الدم'),
+  'show_card': ('Show this card at any hospital', 'اعرض هذه البطاقة في أي مستشفى'),
+  'blood_group': ('Blood group', 'فصيلة الدم'),
+  'notifications': ('Messages', 'الرسائل'),
+  'home': ('Home', 'الرئيسية'),
+  'past_visits': ('Past visits', 'الزيارات السابقة'),
+  'language': ('العربية', 'English'),
+  'logout': ('Switch user', 'تغيير المستخدم'),
+  'missing': ('Data may be missing', 'قد تكون البيانات ناقصة'),
+  'age': ('%d years', '%d سنوات'),
+  'saved_decision': ('Decision saved', 'تم حفظ القرار'),
+  'need_comment': ('Write why you are rejecting this unit', 'اكتب سبب رفض هذه الوحدة'),
+};
+
+bool isAr(BuildContext c) => store.locale.languageCode == 'ar';
+String t(BuildContext c, String k, [List<Object> a = const []]) {
+  var s = isAr(c) ? _s[k]!.$2 : _s[k]!.$1;
+  for (final v in a) {
+    s = s.replaceFirst(RegExp(r'%[ds]'), '$v');
+  }
+  return s;
+}
+
+String pname(BuildContext c, Patient p) => isAr(c) ? p.nameAr : p.name;
+String bname(BuildContext c, String id) => isAr(c) ? store.banks[id]!.nameAr : store.banks[id]!.name;
+
+const _mEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _mAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const _dEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _dAr = ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+String fdate(BuildContext c, DateTime d, {bool day = false}) {
+  final m = isAr(c) ? _mAr[d.month - 1] : _mEn[d.month - 1];
+  final w = isAr(c) ? _dAr[d.weekday - 1] : _dEn[d.weekday - 1];
+  return day ? '$w ${d.day} $m' : '${d.day} $m';
+}
+
+String relDays(BuildContext c, DateTime d) {
+  final n = d.difference(DateTime.now()).inHours ~/ 24 + 1;
+  return n <= 1 ? t(c, 'tomorrow') : n == 2 ? t(c, 'in_2') : t(c, 'in_days', [n]);
+}
+
+ThemeData theme() {
+  return ThemeData(
+    fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily,
+    colorScheme: ColorScheme.fromSeed(seedColor: C.ink, primary: C.ink, error: C.crimson, surface: Colors.white),
+    scaffoldBackgroundColor: C.paper,
+    dividerColor: C.line,
+    appBarTheme: const AppBarTheme(backgroundColor: C.paper, foregroundColor: C.ink, elevation: 0, scrolledUnderElevation: 0),
+  );
+}
+
+Color tierColor(String tier) => {'high': C.crimson, 'medium': C.amber, 'low': C.green}[tier]!;
+
+class TierChip extends StatelessWidget {
+  final String tier;
+  const TierChip(this.tier, {super.key});
+  @override
+  Widget build(BuildContext c) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: tierColor(tier).withValues(alpha: .1), borderRadius: BorderRadius.circular(20)),
+        child: Text(t(c, 'risk_$tier'), style: TextStyle(color: tierColor(tier), fontWeight: FontWeight.w600, fontSize: 13)),
+      );
+}
+
+/// LTR-isolated blood group text (keeps "O+" readable inside Arabic).
+class Blood extends StatelessWidget {
+  final String text;
+  final double size;
+  const Blood(this.text, {this.size = 15, super.key});
+  @override
+  Widget build(BuildContext c) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text(text, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: C.ink)));
+}
+
+/// Signature element: blood-bag-label style antigen match strip.
+class MatchStrip extends StatelessWidget {
+  final Patient p;
+  final Unit u;
+  const MatchStrip(this.p, this.u, {super.key});
+  @override
+  Widget build(BuildContext c) {
+    Widget cell(String label, String st) {
+      final col = {'ok': C.green, 'bad': C.crimson, 'na': C.mute}[st]!;
+      return Expanded(
+        child: Container(
+          height: 54,
+          decoration: BoxDecoration(
+            color: st == 'na' ? Colors.white : col.withValues(alpha: .08),
+            border: Border.all(color: st == 'na' ? C.line : col.withValues(alpha: .5)),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: col, fontSize: 15)),
+            Icon(st == 'ok' ? Icons.check : st == 'bad' ? Icons.close : Icons.remove, size: 16, color: col),
+          ]),
+        ),
+      );
+    }
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Row(children: [
+          cell(u.abo, aboOk(p, u) ? 'ok' : 'bad'),
+          for (final a in antigens) cell(a, cellStatus(p, u, a)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Amber freshness note for late / missing bank data.
+class Freshness extends StatelessWidget {
+  final String bankId;
+  const Freshness(this.bankId, {super.key});
+  @override
+  Widget build(BuildContext c) {
+    final b = store.banks[bankId]!;
+    final col = b.stale ? C.amber : C.mute;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(b.stale ? Icons.cloud_off : Icons.sync, size: 14, color: col),
+      const SizedBox(width: 4),
+      Text(b.stale ? t(c, 'stale', [b.hoursSinceSync]) : t(c, 'synced', [isAr(c) ? 'منذ ${b.hoursSinceSync} س' : '${b.hoursSinceSync}h ago']),
+          style: TextStyle(fontSize: 12, color: col)),
+      if (b.paper) Text('  ·  ${t(c, 'paper')}', style: TextStyle(fontSize: 12, color: col)),
+    ]);
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  final String text;
+  const SectionTitle(this.text, {super.key});
+  @override
+  Widget build(BuildContext c) => Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 24, 20, 8),
+      child: Text(text, style: const TextStyle(fontSize: 14, color: C.mute, fontWeight: FontWeight.w600)));
+}
+
+class LangButton extends StatelessWidget {
+  const LangButton({super.key});
+  @override
+  Widget build(BuildContext c) =>
+      TextButton(onPressed: () => store.setLocale(isAr(c) ? 'en' : 'ar'), child: Text(t(c, 'language')));
+}
+
+/// Shows live socket events as a snackbar on any screen.
+class LiveToasts extends StatefulWidget {
+  final Widget child;
+  const LiveToasts({required this.child, super.key});
+  @override
+  State<LiveToasts> createState() => _LiveToastsState();
+}
+
+class _LiveToastsState extends State<LiveToasts> {
+  AppEvent? seen;
+  @override
+  void initState() {
+    super.initState();
+    seen = store.lastEvent;
+    store.addListener(_on);
+  }
+
+  void _on() {
+    final e = store.lastEvent;
+    if (e == null || e == seen || !mounted) return;
+    seen = e;
+    if (store.role == 'parent' && e.type != 'changed' && e.type != 'approved') return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: e.type == 'shortage' ? C.crimson : C.ink,
+      content: Text(isAr(context) ? e.ar : e.en),
+    ));
+  }
+
+  @override
+  void dispose() {
+    store.removeListener(_on);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) => widget.child;
+}
