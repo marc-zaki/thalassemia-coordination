@@ -47,8 +47,6 @@ td small { color: var(--amber); }
 .num { text-align: center; font-variant-numeric: tabular-nums; }
 td.low { color: var(--crimson); font-weight: 700; }
 td.nd { color: var(--amber); }
-tr.stale td:first-child { box-shadow: inset 3px 0 var(--amber); }
-[dir=rtl] tr.stale td:first-child { box-shadow: inset -3px 0 var(--amber); }
 tr.done { opacity: .55; }
 .actions { display: flex; gap: 6px; justify-content: flex-end; }
 .actions button { border: 0; background: var(--crimson); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 13px; }
@@ -69,12 +67,6 @@ tr.done { opacity: .55; }
 @keyframes p { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .ev, .pulse { animation: none; } }
 
-.map { width: 100%; height: auto; background: #EEF0F5; border-radius: 8px; }
-.nile { fill: none; stroke: #9DB4D8; stroke-width: 5; stroke-linecap: round; }
-.pin { cursor: pointer; } .pin text { font-size: 12px; fill: var(--ink); font-family: inherit; }
-.pin circle { stroke-width: 2; fill-opacity: .85; }
-.c-ok { fill: var(--ink); stroke: var(--ink); } .c-low { fill: var(--crimson); stroke: var(--crimson); }
-.pin circle[stroke-dasharray="4 3"] { fill-opacity: .25; stroke: var(--amber); }
 
 .bars { display: grid; gap: 8px; margin: 12px 0; }
 .bar { display: grid; grid-template-columns: 40px 1fr 70px; gap: 10px; align-items: center; }
@@ -99,3 +91,11 @@ tr.done { opacity: .55; }
   .two { grid-template-columns: 1fr; }
   section { overflow-x: auto; }
 }
+
+.brand span { display: flex; flex-direction: column; }
+.brand small { font-weight: 400; font-size: 13px; color: #C9CEE0; }
+.crimson { color: var(--crimson); }
+.tag.donors { color: var(--amber); background: #C98A1214; }
+.bar { grid-template-columns: 1fr 70px; }
+.bar .track { min-inline-size: 80px; }
+td[dir=ltr] { white-space: nowrap; }

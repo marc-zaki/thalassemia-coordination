@@ -25,9 +25,8 @@ class Patient {
 class Unit {
   final String id, abo, bank;
   final Map<String, bool> pheno;
-  final double km;
   final int expiryDays;
-  Unit(this.id, this.abo, this.pheno, this.bank, this.km, this.expiryDays);
+  Unit(this.id, this.abo, this.pheno, this.bank, this.expiryDays);
 }
 
 class Allocation {
@@ -76,10 +75,8 @@ class Store extends ChangeNotifier {
   int childIndex = 0;
 
   final banks = {
+    // Single-bank scope: stock can't be shared between banks in Egypt.
     'abu': Bank('Abu El-Reesh Bank', 'بنك أبو الريش', 2, false),
-    'nbts': Bank('NBTS Cairo', 'المركز القومي - القاهرة', 5, false),
-    'giza': Bank('Giza Regional', 'بنك الجيزة الإقليمي', 52, true),
-    'alex': Bank('Alexandria Center', 'مركز الإسكندرية', 30, true),
   };
 
   late final patients = <Patient>[
@@ -91,19 +88,19 @@ class Store extends ChangeNotifier {
         [(d(-24), 300, 8.4), (d(-50), 280, 8.6)], 'abu', 'u2'),
     Patient('P-1150', 'Salma Adel', 'سلمى عادل', 4, 'O+', ph('cEe'), [], 'low', 0.12,
         ['r_few'], d(6), 5, 6, 150, 2,
-        [(d(-22), 150, 8.0)], 'nbts', 'u1'),
+        [(d(-22), 150, 8.0)], 'abu', 'u1'),
     Patient('P-1203', 'Omar Khaled', 'عمر خالد', 9, 'B-', ph('ce'), ['E'], 'high', 0.67,
         ['r_ab', 'r_rare'], d(1), 2, 2, 250, 6,
-        [(d(-20), 250, 7.6), (d(-41), 240, 7.8)], 'giza', 'u3'),
+        [(d(-20), 250, 7.6), (d(-41), 240, 7.8)], 'abu', 'u3'),
   ];
 
   final units = {
-    'U-5531': Unit('U-5531', 'O+', ph('ce'), 'abu', 0, 9),
-    'U-5532': Unit('U-5532', 'O-', ph('Cce'), 'abu', 0, 21),
-    'U-6110': Unit('U-6110', 'O+', ph('ceK'), 'nbts', 4.2, 6),
-    'U-6112': Unit('U-6112', 'A+', ph('Cce'), 'abu', 0, 14),
-    'U-7001': Unit('U-7001', 'B-', ph('ce'), 'nbts', 11.5, 12),
-    'U-7002': Unit('U-7002', 'O-', ph('cEe'), 'abu', 0, 18),
+    'U-5531': Unit('U-5531', 'O+', ph('ce'), 'abu', 9),
+    'U-5532': Unit('U-5532', 'O-', ph('Cce'), 'abu', 21),
+    'U-6110': Unit('U-6110', 'O+', ph('ceK'), 'abu', 6),
+    'U-6112': Unit('U-6112', 'A+', ph('Cce'), 'abu', 14),
+    'U-7001': Unit('U-7001', 'B-', ph('ce'), 'abu', 12),
+    'U-7002': Unit('U-7002', 'O-', ph('cEe'), 'abu', 18),
   };
 
   late final allocations = [
@@ -113,7 +110,7 @@ class Store extends ChangeNotifier {
   ];
 
   final events = <AppEvent>[
-    AppEvent('shortage', 'O-negative stock low at Giza Regional', 'نقص فصيلة O سالب في بنك الجيزة'),
+    AppEvent('shortage', 'O-negative stock low: 2 units left. Plan a donor call.', 'مخزون O سالب منخفض: وحدتان فقط. خطط لاستدعاء متبرعين.'),
   ];
 
   // Parent's children (account u1 has two kids).
@@ -146,7 +143,7 @@ class Store extends ChangeNotifier {
       final script = [
         () { p.next = p.next.add(const Duration(days: 1));
              return AppEvent('changed', 'Appointment moved for ${p.name}', 'تم تغيير موعد ${p.nameAr} إلى يوم لاحق'); },
-        () => AppEvent('shortage', 'Kell-negative O+ below 5 units at NBTS', 'وحدات O موجب سالبة Kell أقل من 5 في المركز القومي'),
+        () => AppEvent('shortage', 'Kell-negative O+ below 5 units. Recall matched donors.', 'وحدات O موجب سالبة Kell أقل من 5. استدعِ متبرعين متوافقين.'),
         () => AppEvent('inventory', 'Abu El-Reesh synced 12 new units', 'بنك أبو الريش أضاف 12 وحدة جديدة'),
       ];
       _emit(script[_tick++ % script.length]());

@@ -9,6 +9,8 @@ Graduation project frontend for coordinating blood transfusions for children wit
 
 Both run on **mock data** with a **simulated real-time feed**. There is no backend yet.
 
+**Scope: one blood bank.** In Egypt, stock can't be shared between blood banks, so the system covers a single bank (mock: Abu El-Reesh). Matching only uses that bank's units. When no compatible unit is in stock, the shortage is solved by recalling donors with a matching phenotype, not by borrowing from another bank.
+
 ## Run it
 
 **Mobile app** (needs Flutter and Xcode with an iOS simulator):
@@ -33,8 +35,8 @@ The login screen asks who is using the app: *Doctor or blood bank staff*, or *Pa
 **Clinician**
 - **Worklist:** units waiting for approval first, highest risk at the top. Patients due within 2 days get a crimson edge, and stale bank data gets an amber warning.
 - **Patient profile:** predicted next transfusion with its early/late range, risk score with the reasons in plain words, antibodies, and Hb history.
-- **Review blood unit:** the proposed unit as an antigen match strip (ABO · C · c · E · e · K). It shows why the unit was chosen (matching, distance, expiry) and the other compatible units, each with a *Use this* button. The doctor can **approve**, or **reject with a required comment**.
-- **Inventory:** units per bank. Paper-based banks and late reports are flagged as *Data may be missing*.
+- **Review blood unit:** the proposed unit as an antigen match strip (ABO · C · c · E · e · K). It shows why the unit was chosen (matching, in stock here, expiry) and the other compatible units, each with a *Use this* button. The doctor can **approve**, or **reject with a required comment**.
+- **Inventory:** this bank's units, with when the stock was last updated. Late or missing reports are flagged.
 - **Alerts:** shortages, decisions and appointment changes.
 
 **Parent** (simplified: large text, one main action per screen)
@@ -43,10 +45,9 @@ The login screen asks who is using the app: *Doctor or blood bank staff*, or *Pa
 - **Messages:** appointment changes and approvals.
 
 **Admin dashboard**
-- **Overview:** key numbers, a stock table, and a live updates feed.
-- **Stock map:** banks on a simple map with stock bars per blood group.
-- **Shortages:** queue with *Escalate* / *Mark resolved*, plus compatible stock at nearby banks.
-- **Demand forecast:** 8 weeks with a likely range, compared against current supply, to time donor drives.
+- **Overview:** key numbers, stock by blood group (Kell-negative count, safe level, units expiring soon), and a live updates feed.
+- **Shortages:** queue with *Call matched donors* / *Mark resolved*.
+- **Demand forecast:** this bank's expected demand for 8 weeks with a likely range, compared against average weekly donations, to time donor drives.
 - **Decisions log:** who approved or rejected what, with their comments.
 
 ## Arabic and English

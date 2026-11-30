@@ -253,7 +253,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           Text(t(c, 'why_unit'), style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           _why(Icons.verified_outlined, p.strict ? t(c, 'strict') : 'ABO / Rh / K', C.green),
-          _why(Icons.place_outlined, u.km == 0 ? t(c, 'home_bank') : t(c, 'nearby', [u.km]), C.ink),
+          _why(Icons.place_outlined, t(c, 'home_bank'), C.ink),
           _why(Icons.schedule, t(c, 'expires', [u.expiryDays]), u.expiryDays < 7 ? C.amber : C.ink),
           const SizedBox(height: 4),
           Row(children: [Blood(u.id, size: 13), const SizedBox(width: 8), Text(bname(c, u.bank), style: const TextStyle(color: C.mute, fontSize: 13))]),
