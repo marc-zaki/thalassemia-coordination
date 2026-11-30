@@ -31,9 +31,9 @@ class Unit {
 
 class Allocation {
   final String patientId;
-  String unitId;
+  String? unitId; // null = no compatible unit in stock
   final List<String> candidates;
-  String status = 'pending'; // pending | approved | rejected
+  String status = 'pending'; // pending | approved | rejected | waitlist | recall
   String comment = '';
   Allocation(this.patientId, this.unitId, this.candidates);
 }
@@ -61,6 +61,9 @@ String cellStatus(Patient p, Unit u, String ag) {
   final unitHas = u.pheno[ag]!, patHas = p.pheno[ag]!;
   return (!unitHas || patHas) ? 'ok' : 'bad';
 }
+
+/// Safe to give: ABO/Rh compatible and no antigen the patient must avoid.
+bool compatible(Patient p, Unit u) => aboOk(p, u) && antigens.every((a) => cellStatus(p, u, a) != 'bad');
 
 bool aboOk(Patient p, Unit u) {
   final pg = p.abo.replaceAll(RegExp(r'[+-]'), ''), ug = u.abo.replaceAll(RegExp(r'[+-]'), '');
@@ -99,13 +102,13 @@ class Store extends ChangeNotifier {
     'U-5532': Unit('U-5532', 'O-', ph('Cce'), 'abu', 21),
     'U-6110': Unit('U-6110', 'O+', ph('ceK'), 'abu', 6),
     'U-6112': Unit('U-6112', 'A+', ph('Cce'), 'abu', 14),
-    'U-7001': Unit('U-7001', 'B-', ph('ce'), 'abu', 12),
+    'U-5540': Unit('U-5540', 'O+', ph('ce'), 'abu', 15),
     'U-7002': Unit('U-7002', 'O-', ph('cEe'), 'abu', 18),
   };
 
   late final allocations = [
-    Allocation('P-1203', 'U-7001', ['U-7001', 'U-5532']),
-    Allocation('P-1042', 'U-5531', ['U-5531', 'U-5532', 'U-6110']),
+    Allocation('P-1203', null, []), // B− E-negative: none in stock
+    Allocation('P-1042', 'U-5531', ['U-5531', 'U-5540', 'U-5532', 'U-6110']),
     Allocation('P-1107', 'U-6112', ['U-6112', 'U-5532']),
   ];
 
@@ -123,12 +126,23 @@ class Store extends ChangeNotifier {
   void setChild(int i) { childIndex = i; notifyListeners(); }
 
   void decide(Allocation a, bool approve, String comment) {
+    // Never approve a unit the patient can't safely receive, whatever the UI sent.
+    if (approve && (a.unitId == null || !compatible(patient(a.patientId), units[a.unitId]!))) return;
     a.status = approve ? 'approved' : 'rejected';
     a.comment = comment;
     final p = patient(a.patientId);
     _emit(approve
         ? AppEvent('approved', 'Allocation approved for ${p.name}', 'تمت الموافقة على وحدة دم لـ ${p.nameAr}')
         : AppEvent('rejected', 'Allocation rejected for ${p.name}', 'تم رفض الوحدة المقترحة لـ ${p.nameAr}'));
+  }
+
+  /// No compatible unit in stock: put the patient on the waitlist or recall matched donors.
+  void noMatch(Allocation a, String action) {
+    a.status = action;
+    final p = patient(a.patientId);
+    _emit(action == 'recall'
+        ? AppEvent('shortage', 'Donor recall requested for ${p.name} (${p.abo})', 'طلب استدعاء متبرعين لـ ${p.nameAr} (${p.abo})')
+        : AppEvent('shortage', '${p.name} added to the waitlist', 'أُضيف ${p.nameAr} إلى قائمة الانتظار'));
   }
 
   void _emit(AppEvent e) { events.insert(0, e); lastEvent = e; notifyListeners(); }

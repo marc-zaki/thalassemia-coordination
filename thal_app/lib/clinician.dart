@@ -77,11 +77,13 @@ class _Row extends StatelessWidget {
               const SizedBox(height: 2),
               Text('${t(c, 'next_tx')} ${relDays(c, p.next)} · ${p.volumeMl} ml',
                   style: TextStyle(fontSize: 13, color: urgent ? C.crimson : C.mute)),
+              if (review && a!.unitId == null) Text(t(c, 'no_unit'), style: const TextStyle(fontSize: 13, color: C.crimson, fontWeight: FontWeight.w600)),
               if (store.banks[p.homeBank]!.stale) ...[const SizedBox(height: 4), Freshness(p.homeBank)],
             ]),
           ),
           if (review) const Icon(Icons.chevron_right, color: C.mute) else if (a != null && a.status != 'pending')
-            Icon(a.status == 'approved' ? Icons.check_circle : Icons.cancel, color: a.status == 'approved' ? C.green : C.crimson, size: 20)
+            Icon(switch (a.status) { 'approved' => Icons.check_circle, 'rejected' => Icons.cancel, _ => Icons.hourglass_top },
+                color: switch (a.status) { 'approved' => C.green, 'rejected' => C.crimson, _ => C.amber }, size: 20)
           else
             TierChip(p.tier),
         ]),
@@ -136,12 +138,15 @@ class PatientScreen extends StatelessWidget {
           if (a != null) ...[
             SectionTitle(t(c, 'proposed')),
             _Box(children: [
-              MatchStrip(p, store.units[a.unitId]!),
+              if (a.unitId == null)
+                Text(t(c, 'no_unit'), style: const TextStyle(color: C.crimson, fontWeight: FontWeight.w600))
+              else
+                MatchStrip(p, store.units[a.unitId]!),
               const SizedBox(height: 12),
               Row(children: [
-                Blood(a.unitId, size: 14),
+                Blood(a.unitId ?? '—', size: 14),
                 const Spacer(),
-                Text(t(c, a.status), style: TextStyle(color: {'pending': C.amber, 'approved': C.green, 'rejected': C.crimson}[a.status], fontWeight: FontWeight.w600)),
+                Text(t(c, a.status), style: TextStyle(color: {'pending': C.amber, 'approved': C.green, 'rejected': C.crimson}[a.status] ?? C.amber, fontWeight: FontWeight.w600)),
               ]),
               if (a.comment.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('“${a.comment}”', style: const TextStyle(color: C.mute))),
               if (a.status == 'pending') ...[
@@ -235,8 +240,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   @override
   Widget build(BuildContext c) {
-    final a = widget.a, p = store.patient(a.patientId), u = store.units[a.unitId]!;
-    final others = a.candidates.where((id) => id != a.unitId).map((id) => store.units[id]!);
+    final a = widget.a, p = store.patient(a.patientId);
+    if (a.unitId == null) return _noMatch(c, a, p);
+    final u = store.units[a.unitId]!;
+    // Only offer units that are actually safe; never trust the candidate list blindly.
+    final others = a.candidates.where((id) => id != a.unitId).map((id) => store.units[id]!).where((o) => compatible(p, o));
     return Scaffold(
       appBar: AppBar(title: Text(t(c, 'review'))),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
@@ -298,6 +306,41 @@ class _ReviewScreenState extends State<ReviewScreen> {
               onPressed: () => _decide(true), child: Text(t(c, 'approve')))),
           ]),
         ),
+      ]),
+    );
+  }
+
+  Widget _noMatch(BuildContext c, Allocation a, Patient p) {
+    final avoid = antigens.where((ag) => !p.pheno[ag]! && (p.strict || ag == 'K' || p.antibodies.contains(ag))).map((ag) => '$ag−');
+    final need = '${p.abo} ${avoid.join(' ')}';
+    Widget action(String key, IconData icon, bool primary) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: (primary ? FilledButton.icon : OutlinedButton.icon)(
+          style: primary ? FilledButton.styleFrom(backgroundColor: C.crimson, minimumSize: const Size(0, 50)) : OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+          onPressed: () { store.noMatch(a, key == 'request_recall' ? 'recall' : 'waitlist'); Navigator.pop(c); },
+          icon: Icon(icon), label: Text(t(c, key))));
+    return Scaffold(
+      appBar: AppBar(title: Text(t(c, 'review'))),
+      body: ListView(children: [
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [
+          Blood(p.abo, size: 22), const SizedBox(width: 10),
+          Expanded(child: Text(pname(c, p), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+          TierChip(p.tier),
+        ])),
+        if (p.strict) _Banner(t(c, 'strict')),
+        _Box(children: [
+          const Icon(Icons.inventory_2_outlined, color: C.crimson, size: 32),
+          const SizedBox(height: 8),
+          Text(t(c, 'no_unit'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.crimson)),
+          const SizedBox(height: 6),
+          Text(t(c, 'no_unit_body')),
+          const SizedBox(height: 10),
+          Row(children: [Text('${t(c, 'needed')}: ', style: const TextStyle(color: C.mute)), Blood(need, size: 17)]),
+          const SizedBox(height: 6),
+          Text('${t(c, 'next_tx')} ${relDays(c, p.next)}', style: const TextStyle(color: C.mute)),
+        ]),
+        action('request_recall', Icons.campaign_outlined, true),
+        action('add_waitlist', Icons.playlist_add, false),
       ]),
     );
   }

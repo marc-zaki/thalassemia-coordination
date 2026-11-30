@@ -55,11 +55,13 @@ class ParentHome extends StatelessWidget {
   Widget build(BuildContext c) {
     final a = store.allocFor(p.id);
     final changed = store.events.any((e) => e.type == 'changed' && e.en.contains(p.name));
+    // Only say "reserved" when a doctor approved a real unit; everything else is "not reserved yet".
+    final reserved = a != null && a.status == 'approved' && a.unitId != null;
     final (label, col, icon) = changed
         ? (t(c, 'changed'), C.amber, Icons.event_repeat)
-        : a == null || a.status == 'approved'
-            ? (t(c, 'all_good'), C.green, Icons.check_circle)
-            : (t(c, 'waiting_blood'), C.ink, Icons.hourglass_top);
+        : reserved
+            ? (t(c, 'reserved'), C.green, Icons.check_circle)
+            : (t(c, 'not_reserved'), C.mute, Icons.hourglass_top);
     return ListView(padding: const EdgeInsets.all(16), children: [
       Container(
         padding: const EdgeInsets.all(24),
