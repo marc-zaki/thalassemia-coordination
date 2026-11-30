@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'data.dart';
+import 'forms.dart';
 import 'ui.dart';
 
 class ClinicianShell extends StatefulWidget {
@@ -21,6 +22,12 @@ class _ClinicianShellState extends State<ClinicianShell> {
         actions: [LangButton(), IconButton(onPressed: () => store.setRole(''), icon: const Icon(Icons.logout), tooltip: t(c, 'logout'))],
       ),
       body: [Worklist(), InventoryScreen(), AlertsScreen()][tab],
+      floatingActionButton: tab == 0
+          ? FloatingActionButton.extended(
+              backgroundColor: C.ink, foregroundColor: Colors.white,
+              onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const RegisterPatientScreen())),
+              icon: const Icon(Icons.person_add_alt), label: Text(t(c, 'add_patient')))
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
@@ -41,7 +48,7 @@ class Worklist extends StatelessWidget {
     final waiting = store.allocations.where((a) => a.status == 'pending').map((a) => store.patient(a.patientId)).toList()
       ..sort((a, b) => b.risk.compareTo(a.risk));
     final due = [...store.patients]..sort((a, b) => a.next.compareTo(b.next));
-    return ListView(children: [
+    return ListView(padding: const EdgeInsets.only(bottom: 96), children: [
       if (waiting.isNotEmpty) SectionTitle('${t(c, 'awaiting')} (${waiting.length})'),
       for (final p in waiting) _Row(p, review: true),
       SectionTitle(t(c, 'due7')),
@@ -156,7 +163,13 @@ class PatientScreen extends StatelessWidget {
             ]),
           ],
           SectionTitle(t(c, 'history')),
-          _Box(children: [HbChart(p), const SizedBox(height: 8), for (final h in p.history) _hist(c, h)]),
+          _Box(children: [
+            HbChart(p), const SizedBox(height: 8), for (final h in p.history) _hist(c, h),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => LogTransfusionScreen(p))),
+              icon: const Icon(Icons.water_drop_outlined), label: Text(t(c, 'log_tx'))),
+          ]),
         ]),
       ),
     );

@@ -15,7 +15,8 @@ class Patient {
   final double risk;
   final List<String> reasons; // string keys
   DateTime next;
-  final int early, late, volumeMl, basedOn;
+  final int early, late, volumeMl;
+  int basedOn;
   final List<(DateTime, int, double)> history; // date, ml, pre-Hb
   Patient(this.id, this.name, this.nameAr, this.age, this.abo, this.pheno, this.antibodies, this.tier, this.risk,
       this.reasons, this.next, this.early, this.late, this.volumeMl, this.basedOn, this.history, this.homeBank, this.parentId);
@@ -145,6 +146,27 @@ class Store extends ChangeNotifier {
         : AppEvent('shortage', '${p.name} added to the waitlist', 'أُضيف ${p.nameAr} إلى قائمة الانتظار'));
   }
 
+  /// Clinician records a completed transfusion. Feeds the scheduler and frees the unit.
+  void logTransfusion(Patient p, DateTime date, int ml, double hb, String? unitId, bool reaction) {
+    p.history.add((date, ml, hb));
+    p.history.sort((a, b) => b.$1.compareTo(a.$1));
+    if (unitId != null) {
+      units.remove(unitId);
+      allocations.removeWhere((a) => a.patientId == p.id && a.unitId == unitId);
+    }
+    if (reaction && !p.reasons.contains('r_react')) p.reasons.add('r_react');
+    // ponytail: mean-interval stand-in for the ML scheduler; real date comes from the FastAPI service.
+    p.next = p.history.first.$1.add(Duration(days: meanInterval(p)));
+    p.basedOn = p.history.length;
+    _emit(AppEvent('inventory', 'Transfusion logged for ${p.name} ($ml ml)', 'تم تسجيل نقل دم لـ ${p.nameAr} ($ml مل)'));
+  }
+
+  /// Cold-start onboarding: a new patient with 2–3 past transfusions.
+  void register(Patient p) {
+    patients.add(p);
+    _emit(AppEvent('inventory', 'New patient registered: ${p.name}', 'تم تسجيل مريض جديد: ${p.nameAr}'));
+  }
+
   void _emit(AppEvent e) { events.insert(0, e); lastEvent = e; notifyListeners(); }
   AppEvent? lastEvent;
 
@@ -163,6 +185,14 @@ class Store extends ChangeNotifier {
       _emit(script[_tick++ % script.length]());
     });
   }
+}
+
+/// Average days between past transfusions (21 if too little or implausible history).
+int meanInterval(Patient p) {
+  final d = p.history.map((h) => h.$1).toList()..sort();
+  if (d.length < 2) return 21;
+  final avg = d.last.difference(d.first).inDays ~/ (d.length - 1);
+  return avg < 7 ? 21 : avg; // same-day or bad dates: fall back to a typical 3-week cycle
 }
 
 final store = Store()..startSocket();
