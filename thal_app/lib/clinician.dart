@@ -18,8 +18,11 @@ class _ClinicianShellState extends State<ClinicianShell> {
     final pending = store.allocations.where((a) => a.status == 'pending').length;
     return Scaffold(
       appBar: AppBar(
-        title: Text([t(c, 'worklist'), t(c, 'inventory'), t(c, 'alerts')][tab], style: const TextStyle(fontWeight: FontWeight.w700)),
-        actions: [LangButton(), IconButton(onPressed: () => store.setRole(''), icon: const Icon(Icons.logout), tooltip: t(c, 'logout'))],
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text([t(c, 'worklist'), t(c, 'inventory'), t(c, 'alerts')][tab], style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('${isAr(c) ? store.user!.ar : store.user!.en} · ${t(c, store.role)}', style: const TextStyle(fontSize: 13, color: C.mute)),
+        ]),
+        actions: [LangButton(), IconButton(onPressed: () => store.login(null), icon: const Icon(Icons.logout), tooltip: t(c, 'logout'))],
       ),
       body: [Worklist(), InventoryScreen(), AlertsScreen()][tab],
       floatingActionButton: tab == 0
@@ -46,16 +49,18 @@ class Worklist extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final waiting = store.allocations.where((a) => a.status == 'pending').map((a) => store.patient(a.patientId)).toList()
-      ..sort((a, b) => b.risk.compareTo(a.risk));
+      ..sort((a, b) => priority(store, store.allocFor(b.id)!).compareTo(priority(store, store.allocFor(a.id)!)));
     final due = [...store.patients]..sort((a, b) => a.next.compareTo(b.next));
     return ListView(padding: const EdgeInsets.only(bottom: 96), children: [
-      if (waiting.isNotEmpty) SectionTitle('${t(c, 'awaiting')} (${waiting.length})'),
+      if (waiting.isNotEmpty) SectionTitle('${t(c, store.isDoctor ? 'awaiting' : 'awaiting_doctor')} (${waiting.length})'),
       for (final p in waiting) _Row(p, review: true),
       SectionTitle(t(c, 'due7')),
       for (final p in due) _Row(p),
     ]);
   }
 }
+
+String _waited(BuildContext c, int d) => d == 0 ? t(c, 'waiting_0') : d == 1 ? t(c, 'waiting_1') : t(c, 'waiting_days', [d]);
 
 class _Row extends StatelessWidget {
   final Patient p;
@@ -84,6 +89,9 @@ class _Row extends StatelessWidget {
               const SizedBox(height: 2),
               Text('${t(c, 'next_tx')} ${relDays(c, p.next)} · ${p.volumeMl} ml',
                   style: TextStyle(fontSize: 13, color: urgent ? C.crimson : C.mute)),
+              if (review) Text(
+                  '${t(c, 'priority', [(priority(store, a!) * 100).round()])} · ${t(c, 'risk_${p.tier}')} · ${_waited(c, DateTime.now().difference(a.createdAt).inDays)}',
+                  style: const TextStyle(fontSize: 12, color: C.mute)),
               if (review && a!.unitId == null) Text(t(c, 'no_unit'), style: const TextStyle(fontSize: 13, color: C.crimson, fontWeight: FontWeight.w600)),
               if (store.banks[p.homeBank]!.stale) ...[const SizedBox(height: 4), Freshness(p.homeBank)],
             ]),
@@ -155,6 +163,8 @@ class PatientScreen extends StatelessWidget {
                 const Spacer(),
                 Text(t(c, a.status), style: TextStyle(color: {'pending': C.amber, 'approved': C.green, 'rejected': C.crimson}[a.status] ?? C.amber, fontWeight: FontWeight.w600)),
               ]),
+              if (a.decidedBy != null) Padding(padding: const EdgeInsets.only(top: 6),
+                  child: Text(t(c, 'by', [t(c, a.status), isAr(c) ? a.decidedBy!.ar : a.decidedBy!.en, ftime(a.decidedAt!)]), style: const TextStyle(color: C.mute, fontSize: 13))),
               if (a.comment.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('“${a.comment}”', style: const TextStyle(color: C.mute))),
               if (a.status == 'pending') ...[
                 const SizedBox(height: 12),
@@ -292,11 +302,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 Row(children: [
                   Text('${bname(c, o.bank)} · ${t(c, 'expires', [o.expiryDays])}', style: const TextStyle(fontSize: 12, color: C.mute)),
                   const Spacer(),
-                  TextButton(onPressed: () => setState(() => a.unitId = o.id), child: Text(t(c, 'use_this'))),
+                  TextButton(onPressed: store.isDoctor ? () => setState(() => a.unitId = o.id) : null, child: Text(t(c, 'use_this'))),
                 ]),
               ]),
             ),
         ],
+        if (!store.isDoctor)
+          _Banner(t(c, 'only_doctor'))
+        else ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
           child: TextField(
@@ -319,6 +332,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
               onPressed: () => _decide(true), child: Text(t(c, 'approve')))),
           ]),
         ),
+        ],
+        const SizedBox(height: 40),
       ]),
     );
   }
@@ -362,13 +377,26 @@ class _ReviewScreenState extends State<ReviewScreen> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(children: [Icon(i, size: 18, color: col), const SizedBox(width: 8), Expanded(child: Text(s))]));
 
-  void _decide(bool approve) {
+  Future<void> _decide(bool approve) async {
     if (!approve && comment.text.trim().isEmpty) {
       setState(() => error = t(context, 'need_comment'));
       return;
     }
+    if (approve) {
+      // Explicit confirmation: the doctor sees exactly which unit gets reserved for whom.
+      final p = store.patient(widget.a.patientId);
+      final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+        title: Text(t(c, 'confirm_title')),
+        content: Text(t(c, 'confirm_body', [widget.a.unitId!, pname(c, p)])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t(c, 'cancel'))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: C.crimson), onPressed: () => Navigator.pop(c, true), child: Text(t(c, 'approve'))),
+        ],
+      ));
+      if (ok != true || !mounted) return;
+    }
     store.decide(widget.a, approve, comment.text.trim());
-    Navigator.pop(context);
+    if (mounted) Navigator.pop(context);
   }
 }
 
@@ -406,9 +434,25 @@ class InventoryScreen extends StatelessWidget {
 class AlertsScreen extends StatelessWidget {
   const AlertsScreen({super.key});
   @override
-  Widget build(BuildContext c) => store.events.isEmpty
+  Widget build(BuildContext c) => store.events.isEmpty && store.audit.isEmpty
       ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(t(c, 'no_alerts'), textAlign: TextAlign.center)))
-      : ListView(children: [for (final e in store.events) EventTile(e)]);
+      : ListView(children: [
+          for (final e in store.events) EventTile(e),
+          if (store.audit.isNotEmpty) SectionTitle(t(c, 'activity')),
+          for (final a in store.audit)
+            Container(
+              decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: C.line))),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${t(c, a.action)} · ${pname(c, store.patient(a.patientId))}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  if (a.detail.isNotEmpty) Directionality(textDirection: TextDirection.ltr, child: Text(a.detail, style: const TextStyle(color: C.mute, fontSize: 13))),
+                  Text(isAr(c) ? a.who.ar : a.who.en, style: const TextStyle(color: C.mute, fontSize: 13)),
+                ])),
+                Text(ftime(a.at), style: const TextStyle(color: C.mute, fontSize: 12)),
+              ]),
+            ),
+        ]);
 }
 
 class EventTile extends StatelessWidget {

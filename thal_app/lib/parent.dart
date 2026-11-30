@@ -19,7 +19,7 @@ class _ParentShellState extends State<ParentShell> {
     return Scaffold(
       appBar: AppBar(
         title: Text(t(c, 'app'), style: const TextStyle(fontWeight: FontWeight.w700)),
-        actions: [LangButton(), IconButton(onPressed: () => store.setRole(''), icon: const Icon(Icons.logout), tooltip: t(c, 'logout'))],
+        actions: [LangButton(), IconButton(onPressed: () => store.login(null), icon: const Icon(Icons.logout), tooltip: t(c, 'logout'))],
       ),
       body: Column(children: [
         // Child switcher: one tap, big targets.
@@ -132,7 +132,9 @@ class ParentMessages extends StatelessWidget {
   const ParentMessages({super.key});
   @override
   Widget build(BuildContext c) {
-    final mine = store.events.where((e) => (e.type == 'changed' || e.type == 'approved') && store.children.any((k) => e.en.contains(k.name))).toList();
+    // Own children only, matched by patient id (never by name).
+    final ids = store.children.map((k) => k.id).toSet();
+    final mine = store.events.where((e) => (e.type == 'changed' || e.type == 'approved') && ids.contains(e.patientId)).toList();
     return mine.isEmpty
         ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(t(c, 'no_msgs'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16))))
         : ListView(children: [for (final e in mine) EventTile(e)]);

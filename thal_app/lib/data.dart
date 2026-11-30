@@ -36,7 +36,30 @@ class Allocation {
   final List<String> candidates;
   String status = 'pending'; // pending | approved | rejected | waitlist | recall
   String comment = '';
-  Allocation(this.patientId, this.unitId, this.candidates);
+  final DateTime createdAt;
+  User? decidedBy;
+  DateTime? decidedAt;
+  Allocation(this.patientId, this.unitId, this.candidates, this.createdAt);
+}
+
+// ponytail: mock accounts; real users/roles come from the JWT once the Node API exists.
+class User {
+  final String id, en, ar, role; // role: doctor | staff | parent
+  const User(this.id, this.en, this.ar, this.role);
+}
+
+const users = [
+  User('d1', 'Dr. Hala Mostafa', 'د. هالة مصطفى', 'doctor'),
+  User('s1', 'Ahmed Saeed', 'أحمد سعيد', 'staff'),
+  User('u1', 'Mariam & Salma\'s parent', 'ولي أمر مريم وسلمى', 'parent'),
+];
+
+/// One line in the audit trail: who did what, to whom, when.
+class AuditEntry {
+  final User who;
+  final String action, patientId, detail; // action: approved | rejected | waitlist | recall | logged | registered
+  final DateTime at = DateTime.now();
+  AuditEntry(this.who, this.action, this.patientId, this.detail);
 }
 
 class Bank {
@@ -49,8 +72,9 @@ class Bank {
 
 class AppEvent {
   final String type, en, ar;
+  final String? patientId; // lets parents see only their own children's events
   final DateTime at;
-  AppEvent(this.type, this.en, this.ar) : at = DateTime.now();
+  AppEvent(this.type, this.en, this.ar, {this.patientId}) : at = DateTime.now();
 }
 
 Map<String, bool> ph(String s) => {for (final a in antigens) a: s.contains(a == 'K' ? 'K' : a)};
@@ -75,7 +99,11 @@ bool aboOk(Patient p, Unit u) {
 
 class Store extends ChangeNotifier {
   Locale locale = const Locale('ar');
-  String role = ''; // clinician | parent
+  User? user;
+  String get role => user?.role ?? '';
+  bool get isDoctor => role == 'doctor';
+  final audit = <AuditEntry>[];
+  void _log(String action, String pid, [String detail = '']) => audit.insert(0, AuditEntry(user!, action, pid, detail));
   int childIndex = 0;
 
   final banks = {
@@ -108,9 +136,9 @@ class Store extends ChangeNotifier {
   };
 
   late final allocations = [
-    Allocation('P-1203', null, []), // B− E-negative: none in stock
-    Allocation('P-1042', 'U-5531', ['U-5531', 'U-5540', 'U-5532', 'U-6110']),
-    Allocation('P-1107', 'U-6112', ['U-6112', 'U-5532']),
+    Allocation('P-1203', null, [], d(-3)), // B− E-negative: none in stock
+    Allocation('P-1042', 'U-5531', ['U-5531', 'U-5540', 'U-5532', 'U-6110'], d(-1)),
+    Allocation('P-1107', 'U-6112', ['U-6112', 'U-5532'], d(-5)),
   ];
 
   final events = <AppEvent>[
@@ -118,32 +146,37 @@ class Store extends ChangeNotifier {
   ];
 
   // Parent's children (account u1 has two kids).
-  List<Patient> get children => patients.where((p) => p.parentId == 'u1').toList();
+  List<Patient> get children => patients.where((p) => p.parentId == user?.id).toList();
   Patient patient(String id) => patients.firstWhere((p) => p.id == id);
   Allocation? allocFor(String pid) => allocations.where((a) => a.patientId == pid).firstOrNull;
 
   void setLocale(String code) { locale = Locale(code); notifyListeners(); }
-  void setRole(String r) { role = r; notifyListeners(); }
+  void login(User? u) { user = u; childIndex = 0; notifyListeners(); }
   void setChild(int i) { childIndex = i; notifyListeners(); }
 
   void decide(Allocation a, bool approve, String comment) {
     // Never approve a unit the patient can't safely receive, whatever the UI sent.
+    if (!isDoctor) return; // only doctors approve or reject
     if (approve && (a.unitId == null || !compatible(patient(a.patientId), units[a.unitId]!))) return;
     a.status = approve ? 'approved' : 'rejected';
     a.comment = comment;
+    a.decidedBy = user;
+    a.decidedAt = DateTime.now();
+    _log(a.status, a.patientId, '${a.unitId}${comment.isEmpty ? '' : ' · “$comment”'}');
     final p = patient(a.patientId);
     _emit(approve
-        ? AppEvent('approved', 'Allocation approved for ${p.name}', 'تمت الموافقة على وحدة دم لـ ${p.nameAr}')
-        : AppEvent('rejected', 'Allocation rejected for ${p.name}', 'تم رفض الوحدة المقترحة لـ ${p.nameAr}'));
+        ? AppEvent('approved', 'Allocation approved for ${p.name}', 'تمت الموافقة على وحدة دم لـ ${p.nameAr}', patientId: p.id)
+        : AppEvent('rejected', 'Allocation rejected for ${p.name}', 'تم رفض الوحدة المقترحة لـ ${p.nameAr}', patientId: p.id));
   }
 
   /// No compatible unit in stock: put the patient on the waitlist or recall matched donors.
   void noMatch(Allocation a, String action) {
     a.status = action;
+    _log(action, a.patientId);
     final p = patient(a.patientId);
     _emit(action == 'recall'
-        ? AppEvent('shortage', 'Donor recall requested for ${p.name} (${p.abo})', 'طلب استدعاء متبرعين لـ ${p.nameAr} (${p.abo})')
-        : AppEvent('shortage', '${p.name} added to the waitlist', 'أُضيف ${p.nameAr} إلى قائمة الانتظار'));
+        ? AppEvent('shortage', 'Donor recall requested for ${p.name} (${p.abo})', 'طلب استدعاء متبرعين لـ ${p.nameAr} (${p.abo})', patientId: p.id)
+        : AppEvent('shortage', '${p.name} added to the waitlist', 'أُضيف ${p.nameAr} إلى قائمة الانتظار', patientId: p.id));
   }
 
   /// Clinician records a completed transfusion. Feeds the scheduler and frees the unit.
@@ -158,13 +191,15 @@ class Store extends ChangeNotifier {
     // ponytail: mean-interval stand-in for the ML scheduler; real date comes from the FastAPI service.
     p.next = p.history.first.$1.add(Duration(days: meanInterval(p)));
     p.basedOn = p.history.length;
-    _emit(AppEvent('inventory', 'Transfusion logged for ${p.name} ($ml ml)', 'تم تسجيل نقل دم لـ ${p.nameAr} ($ml مل)'));
+    _log('logged', p.id, '$ml ml${unitId == null ? '' : ' · $unitId'}${reaction ? ' · reaction' : ''}');
+    _emit(AppEvent('inventory', 'Transfusion logged for ${p.name} ($ml ml)', 'تم تسجيل نقل دم لـ ${p.nameAr} ($ml مل)', patientId: p.id));
   }
 
   /// Cold-start onboarding: a new patient with 2–3 past transfusions.
   void register(Patient p) {
     patients.add(p);
-    _emit(AppEvent('inventory', 'New patient registered: ${p.name}', 'تم تسجيل مريض جديد: ${p.nameAr}'));
+    _log('registered', p.id);
+    _emit(AppEvent('inventory', 'New patient registered: ${p.name}', 'تم تسجيل مريض جديد: ${p.nameAr}', patientId: p.id));
   }
 
   void _emit(AppEvent e) { events.insert(0, e); lastEvent = e; notifyListeners(); }
@@ -178,13 +213,23 @@ class Store extends ChangeNotifier {
       final p = patients[2];
       final script = [
         () { p.next = p.next.add(const Duration(days: 1));
-             return AppEvent('changed', 'Appointment moved for ${p.name}', 'تم تغيير موعد ${p.nameAr} إلى يوم لاحق'); },
+             return AppEvent('changed', 'Appointment moved for ${p.name}', 'تم تغيير موعد ${p.nameAr} إلى يوم لاحق', patientId: p.id); },
         () => AppEvent('shortage', 'Kell-negative O+ below 5 units. Recall matched donors.', 'وحدات O موجب سالبة Kell أقل من 5. استدعِ متبرعين متوافقين.'),
         () => AppEvent('inventory', 'Abu El-Reesh synced 12 new units', 'بنك أبو الريش أضاف 12 وحدة جديدة'),
       ];
       _emit(script[_tick++ % script.length]());
     });
   }
+}
+
+/// Allocation-queue priority, 0–1: urgency 50%, alloimmunization risk 30%, wait time 20%.
+/// ponytail: fixed weights stand in for the matching engine's score; swap in the API value when it exists.
+double priority(Store s, Allocation a) {
+  final p = s.patient(a.patientId);
+  final daysToDue = p.next.difference(DateTime.now()).inHours / 24;
+  final urgency = (1 - daysToDue / 7).clamp(0.0, 1.0);
+  final wait = (DateTime.now().difference(a.createdAt).inHours / 24 / 7).clamp(0.0, 1.0);
+  return 0.5 * urgency + 0.3 * p.risk + 0.2 * wait;
 }
 
 /// Average days between past transfusions (21 if too little or implausible history).

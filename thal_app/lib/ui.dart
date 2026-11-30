@@ -97,6 +97,21 @@ const _s = <String, (String, String)>{
   'need_two': ('Add at least 2 past transfusions with date, volume and Hb', 'أضف عمليتي نقل سابقتين على الأقل بالتاريخ والحجم والهيموجلوبين'),
   'need_pheno': ('Set every antigen to + or −', 'حدد كل مستضد بـ + أو −'),
   'estimate_note': ('Risk and next date are estimates until the model runs', 'الخطورة والموعد القادم تقديريان حتى يعمل النموذج'),
+  'doctor': ('Doctor', 'طبيب'),
+  'staff': ('Blood bank staff', 'موظف بنك الدم'),
+  'only_doctor': ('Only a doctor can approve or reject this unit.', 'الموافقة أو الرفض للطبيب فقط.'),
+  'confirm_title': ('Approve this unit?', 'الموافقة على هذه الوحدة؟'),
+  'confirm_body': ('%s for %s. The unit will be reserved for this patient.', '%s لـ %s. سيتم حجز الوحدة لهذا المريض.'),
+  'cancel': ('Cancel', 'إلغاء'),
+  'by': ('%s by %s at %s', '%s بواسطة %s الساعة %s'),
+  'activity': ('Activity log', 'سجل النشاط'),
+  'logged': ('Transfusion logged', 'تم تسجيل نقل'),
+  'registered': ('Patient registered', 'تم تسجيل مريض'),
+  'priority': ('Priority %d', 'الأولوية %d'),
+  'waiting_days': ('waiting %d days', 'بالانتظار %d أيام'),
+  'waiting_1': ('waiting 1 day', 'بالانتظار يومًا واحدًا'),
+  'waiting_0': ('new today', 'جديد اليوم'),
+  'awaiting_doctor': ('Waiting for a doctor', 'بانتظار الطبيب'),
   'hello': ('Hello', 'أهلًا'),
   'all_good': ('All set', 'كل شيء جاهز'),
   'changed': ('Date changed', 'تغيّر الموعد'),
@@ -137,6 +152,8 @@ String fdate(BuildContext c, DateTime d, {bool day = false}) {
   final w = isAr(c) ? _dAr[d.weekday - 1] : _dEn[d.weekday - 1];
   return day ? '$w ${d.day} $m' : '${d.day} $m';
 }
+
+String ftime(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
 String relDays(BuildContext c, DateTime d) {
   final n = d.difference(DateTime.now()).inHours ~/ 24 + 1;
@@ -269,7 +286,8 @@ class _LiveToastsState extends State<LiveToasts> {
     final e = store.lastEvent;
     if (e == null || e == seen || !mounted) return;
     seen = e;
-    if (store.role == 'parent' && e.type != 'changed' && e.type != 'approved') return;
+    // Parents only hear about their own children.
+    if (store.role == 'parent' && (!{'changed', 'approved'}.contains(e.type) || !store.children.any((k) => k.id == e.patientId))) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
       backgroundColor: e.type == 'shortage' ? C.crimson : C.ink,
